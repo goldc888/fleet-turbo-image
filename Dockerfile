@@ -39,15 +39,11 @@ RUN curl -fsSL "https://download.blender.org/release/Blender${BLENDER_SERIES}/bl
     && ln -sf /opt/blender/blender /usr/local/bin/blender
 
 # Pin pre-installed CUDA PyTorch stack so pip never overwrites GPU wheels
-RUN python3 -c "import importlib.metadata as m; \
-pkgs = [p for p in ('torch','torchvision','torchaudio') if True]; \
-lines = []; \
-for p in pkgs: \
-    try: lines.append(f'{p}=={m.version(p)}'); \
-    except m.PackageNotFoundError: pass; \
-open('/tmp/torch-constraints.txt','w').write('\n'.join(lines)+'\n')" \
+RUN pip freeze | grep -iE '^(torch|torchvision|torchaudio)==' > /tmp/torch-constraints.txt || true \
     && cat /tmp/torch-constraints.txt \
-    && pip install --no-cache-dir -c /tmp/torch-constraints.txt \
+    && pip install --no-cache-dir --upgrade-strategy only-if-needed \
+        -c /tmp/torch-constraints.txt \
+        --extra-index-url https://download.pytorch.org/whl/cu128 \
         opencv-contrib-python-headless \
         pymatting \
         scipy \
@@ -67,4 +63,4 @@ COPY helpers/blender_optix.py /opt/turbo-helpers/blender_optix.py
 RUN blender --version \
     && ffmpeg -version | head -n 1 \
     && rsync --version | head -n 1 \
-    && python3 -c "import torch, torchvision, cv2, pymatting, sam2, faster_whisper, demucs, scipy, PIL; print('IMAGE OK: torch', torch.__version__)"
+    && python3 -c "import torch, torchvision, cv2, pymatting, sam2, faster_whisper, demucs, scipy, PIL; assert torch.version.cuda, 'CUDA torch missing'; print('IMAGE OK: torch', torch.__version__, 'cuda', torch.version.cuda)"
