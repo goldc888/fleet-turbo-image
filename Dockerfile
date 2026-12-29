@@ -61,6 +61,6 @@ COPY helpers/blender_optix.py /opt/turbo-helpers/blender_optix.py
 
 # Build-time smoke test (catches dependency issues at $0 build time)
 RUN blender --version \
-    && ffmpeg -version | head -n 1 \
-    && rsync --version | head -n 1 \
+    && ffmpeg -version >/dev/null \
+    && rsync --version >/dev/null \
     && python3 -c "import torch, torchvision, cv2, pymatting, sam2, faster_whisper, demucs, scipy, PIL; assert torch.version.cuda, 'CUDA torch missing'; print('IMAGE OK: torch', torch.__version__, 'cuda', torch.version.cuda)"
